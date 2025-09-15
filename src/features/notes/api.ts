@@ -15,6 +15,14 @@ export interface ImageInfo {
   height: number
 }
 
+// 文件上传响应类型，匹配API文档中的FileUploadVO
+export interface FileUploadResponse {
+  url: string // 文件访问URL
+  originalFileName: string // 原始文件名
+  size: number // 文件大小(字节)
+  contentType: string // 文件类型
+}
+
 // 笔记相关的请求和响应类型
 export interface NoteCreateRequest {
   title: string
@@ -32,6 +40,7 @@ export interface NoteUpdateRequest {
   images?: ImageInfo[] // 图片信息数组，包含URL和尺寸
   video?: string
   type?: NoteType
+  labelIds?: number[]
 }
 
 export interface NoteResponse {

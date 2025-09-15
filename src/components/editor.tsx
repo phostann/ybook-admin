@@ -61,7 +61,8 @@ const sanitizeHTML = (html: string): string => {
 }
 
 // 配置常量
-const EDITOR_CONFIG = {
+// eslint-disable-next-line react-refresh/only-export-components
+export const EDITOR_CONFIG = {
   DEBOUNCE_DELAY: 100,
   CURSOR_CHECK_DELAY: 10,
   POPUP_OFFSET: 5,
@@ -310,10 +311,8 @@ export function Editor(props: EditorProps) {
     // 使用 CSS 类名而不是硬编码颜色，支持暗色模式
     labelLink.className =
       'text-blue-600 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/30 no-underline cursor-pointer'
-    labelLink.style.textDecoration = 'none'
     labelLink.style.padding = EDITOR_CONFIG.LABEL_STYLES.padding
     labelLink.style.borderRadius = EDITOR_CONFIG.LABEL_STYLES.borderRadius
-    labelLink.style.cursor = 'pointer'
 
     return labelLink
   }, [])

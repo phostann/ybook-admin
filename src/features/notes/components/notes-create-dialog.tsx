@@ -39,6 +39,7 @@ import {
   type NoteCreateRequest,
   type ImageInfo,
 } from '../api'
+import { processEditorContent } from '../utils'
 import { useNotesContext } from './notes-provider'
 
 const noteFormSchema = z.object({
@@ -293,20 +294,8 @@ export function NotesCreateDialog() {
   })
 
   const onSubmit = (data: NoteFormValues) => {
-    const parser = new DOMParser()
-    const doc = parser.parseFromString(data.content, 'text/html')
-    const topicDomList = doc.querySelectorAll('a')
-    const labelIds: number[] = []
-
-    topicDomList.forEach((dom) => {
-      const labelIdStr = dom.getAttribute('data-label-id')
-      if (labelIdStr != null) {
-        const labelId = Number(labelIdStr)
-        if (!isNaN(labelId)) {
-          labelIds.push(labelId)
-        }
-      }
-    })
+    // 使用通用函数处理编辑器内容
+    const { labelIds, textContent } = processEditorContent(data.content)
 
     if (data.type === NoteType.IMAGE_TEXT && imageFiles.length === 0) {
       toast.error('Please upload at least one image for Image & Text note')
@@ -319,6 +308,7 @@ export function NotesCreateDialog() {
 
     createMutation.mutate({
       ...data,
+      content: textContent,
       labelIds,
       ipLocation: import.meta.env.DEV ? "Xi'an" : '',
     })

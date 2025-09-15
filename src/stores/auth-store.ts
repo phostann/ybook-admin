@@ -31,10 +31,10 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()((set, get) => {
   const cookieToken = getCookie(ACCESS_TOKEN)
-  const cookieUser = getCookie(USER_INFO)
+  const localUser = localStorage.getItem(USER_INFO)
 
   const initToken = cookieToken ? JSON.parse(cookieToken) : ''
-  const initUser = cookieUser ? JSON.parse(cookieUser) : null
+  const initUser = localUser ? JSON.parse(localUser) : null
 
   return {
     auth: {
@@ -42,9 +42,9 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       setUser: (user) =>
         set((state) => {
           if (user) {
-            setCookie(USER_INFO, JSON.stringify(user))
+            localStorage.setItem(USER_INFO, JSON.stringify(user))
           } else {
-            removeCookie(USER_INFO)
+            localStorage.removeItem(USER_INFO)
           }
           return { ...state, auth: { ...state.auth, user } }
         }),
@@ -62,7 +62,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       reset: () =>
         set((state) => {
           removeCookie(ACCESS_TOKEN)
-          removeCookie(USER_INFO)
+          localStorage.removeItem(USER_INFO)
           return {
             ...state,
             auth: { ...state.auth, user: null, accessToken: '' },
@@ -74,7 +74,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       },
       loadFromStorage: () => {
         const token = getCookie(ACCESS_TOKEN)
-        const user = getCookie(USER_INFO)
+        const user = localStorage.getItem(USER_INFO)
 
         set((state) => ({
           ...state,

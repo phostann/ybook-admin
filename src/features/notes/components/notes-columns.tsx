@@ -55,7 +55,7 @@ export const notesColumns: ColumnDef<NoteResponse>[] = [
             <span className='font-medium'>{note.title}</span>
           </div>
           <div
-            className='text-muted-foreground line-clamp-2 text-xs'
+            className='text-muted-foreground line-clamp-2 text-xs text-ellipsis overflow-hidden text-nowrap'
             dangerouslySetInnerHTML={{ __html: note.content }}
             suppressContentEditableWarning
           ></div>

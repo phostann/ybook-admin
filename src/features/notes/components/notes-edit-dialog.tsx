@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Upload, X, Image, Video } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -23,7 +24,6 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Editor } from '@/components/editor'
 import {
   Select,
   SelectContent,
@@ -31,13 +31,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { toast } from 'sonner'
-import { notesApi, uploadApi, NoteType, type NoteUpdateRequest, type ImageInfo } from '../api'
+import { Editor } from '@/components/editor'
+import {
+  notesApi,
+  uploadApi,
+  NoteType,
+  type NoteUpdateRequest,
+  type ImageInfo,
+} from '../api'
+import { processEditorContent } from '../utils'
 import { useNotesContext } from './notes-provider'
 
 const noteFormSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Title is too long'),
-  content: z.string().min(1, 'Content is required').max(50000, 'Content is too long'),
+  content: z
+    .string()
+    .min(1, 'Content is required')
+    .max(50000, 'Content is too long'),
   type: z.enum(NoteType),
 })
 
@@ -60,12 +70,13 @@ interface ExistingMedia {
 type MediaItem = FilePreview | ExistingMedia
 
 export function NotesEditDialog() {
-  const { isEditDialogOpen, setIsEditDialogOpen, currentNote, refreshTable } = useNotesContext()
+  const { isEditDialogOpen, setIsEditDialogOpen, currentNote, refreshTable } =
+    useNotesContext()
   const [isLoading, setIsLoading] = useState(false)
   const [imageFiles, setImageFiles] = useState<MediaItem[]>([])
   const [videoFile, setVideoFile] = useState<MediaItem | null>(null)
   const [videoPoster, setVideoPoster] = useState<string | null>(null)
-  
+
   const imageInputRef = useRef<HTMLInputElement>(null)
   const videoInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
@@ -83,7 +94,9 @@ export function NotesEditDialog() {
   const watchedType = form.watch('type')
 
   // Helper function to get image dimensions
-  const getImageDimensions = (file: File): Promise<{ width: number; height: number }> => {
+  const getImageDimensions = (
+    file: File
+  ): Promise<{ width: number; height: number }> => {
     return new Promise((resolve, reject) => {
       const img = document.createElement('img')
       img.onload = () => {
@@ -107,11 +120,11 @@ export function NotesEditDialog() {
       // Load existing media
       if (currentNote.type === NoteType.IMAGE_TEXT && currentNote.images) {
         setImageFiles(
-          currentNote.images.map(img => ({
+          currentNote.images.map((img) => ({
             url: img.url,
             width: img.width,
             height: img.height,
-            isExisting: true as const
+            isExisting: true as const,
           }))
         )
       }
@@ -141,20 +154,24 @@ export function NotesEditDialog() {
         canvas.height = video.videoHeight
         const ctx = canvas.getContext('2d')
         ctx?.drawImage(video, 0, 0)
-        
-        canvas.toBlob((blob) => {
-          if (blob) {
-            const posterUrl = URL.createObjectURL(blob)
-            resolve(posterUrl)
-          }
-        }, 'image/jpeg', 0.8)
+
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              const posterUrl = URL.createObjectURL(blob)
+              resolve(posterUrl)
+            }
+          },
+          'image/jpeg',
+          0.8
+        )
       })
     })
   }
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
-    
+
     for (const file of files) {
       if (file.type.startsWith('image/')) {
         try {
@@ -165,7 +182,7 @@ export function NotesEditDialog() {
             width: dimensions.width,
             height: dimensions.height,
           }
-          setImageFiles(prev => [...prev, preview])
+          setImageFiles((prev) => [...prev, preview])
         } catch (error) {
           console.error('Failed to get image dimensions:', error)
           // Fallback: add without dimensions
@@ -173,7 +190,7 @@ export function NotesEditDialog() {
             file,
             url: URL.createObjectURL(file),
           }
-          setImageFiles(prev => [...prev, preview])
+          setImageFiles((prev) => [...prev, preview])
         }
       }
     }
@@ -184,10 +201,10 @@ export function NotesEditDialog() {
     if (file && file.type.startsWith('video/')) {
       const videoPreview: FilePreview = {
         file,
-        url: URL.createObjectURL(file)
+        url: URL.createObjectURL(file),
       }
       setVideoFile(videoPreview)
-      
+
       try {
         const poster = await generateVideoPoster(file)
         setVideoPoster(poster)
@@ -198,7 +215,7 @@ export function NotesEditDialog() {
   }
 
   const removeImage = (index: number) => {
-    setImageFiles(prev => {
+    setImageFiles((prev) => {
       const newFiles = [...prev]
       const item = newFiles[index]
       if ('file' in item) {
@@ -214,7 +231,7 @@ export function NotesEditDialog() {
       URL.revokeObjectURL(videoFile.url)
     }
     setVideoFile(null)
-    
+
     if (videoPoster && videoPoster.startsWith('blob:')) {
       URL.revokeObjectURL(videoPoster)
     }
@@ -224,9 +241,9 @@ export function NotesEditDialog() {
   const updateMutation = useMutation({
     mutationFn: async (data: NoteFormValues) => {
       if (!currentNote) throw new Error('No note to update')
-      
+
       setIsLoading(true)
-      
+
       // Upload new files
       let images: ImageInfo[] = []
       let videoUrl = ''
@@ -263,15 +280,17 @@ export function NotesEditDialog() {
             videoUrl = videoFile.url
           }
         }
-        
+
         // Handle video poster
         if (videoPoster) {
           if (videoPoster.startsWith('blob:')) {
             // New generated poster
             const response = await fetch(videoPoster)
             const blob = await response.blob()
-            const posterFile = new File([blob], 'poster.jpg', { type: 'image/jpeg' })
-            
+            const posterFile = new File([blob], 'poster.jpg', {
+              type: 'image/jpeg',
+            })
+
             try {
               const posterDimensions = await getImageDimensions(posterFile)
               const posterResult = await uploadApi.upload(posterFile)
@@ -309,14 +328,21 @@ export function NotesEditDialog() {
         }
       }
 
+      // 使用通用函数处理编辑器内容，提取纯文本
+      const { textContent, labelIds } = processEditorContent(data.content)
+
       const noteData: NoteUpdateRequest = {
         title: data.title,
-        content: data.content,
+        content: textContent, // 使用提取的纯文本内容
         type: data.type,
-        images: data.type === NoteType.IMAGE_TEXT 
-          ? images 
-          : posterImageInfo ? [posterImageInfo] : undefined,
+        images:
+          data.type === NoteType.IMAGE_TEXT
+            ? images
+            : posterImageInfo
+              ? [posterImageInfo]
+              : undefined,
         video: data.type === NoteType.VIDEO ? videoUrl : undefined,
+        labelIds,
       }
 
       return await notesApi.update(currentNote.id, noteData)
@@ -327,7 +353,7 @@ export function NotesEditDialog() {
       refreshTable()
       // Force close dialog immediately without checking isLoading
       form.reset()
-      imageFiles.forEach(file => {
+      imageFiles.forEach((file) => {
         if ('file' in file) {
           URL.revokeObjectURL(file.url)
         }
@@ -370,7 +396,7 @@ export function NotesEditDialog() {
     if (!isLoading) {
       form.reset()
       // Clean up file URLs
-      imageFiles.forEach(file => {
+      imageFiles.forEach((file) => {
         if ('file' in file) {
           URL.revokeObjectURL(file.url)
         }
@@ -396,7 +422,7 @@ export function NotesEditDialog() {
 
   return (
     <Dialog open={isEditDialogOpen} onOpenChange={handleDialogClose}>
-      <DialogContent className='max-w-4xl max-h-[90vh] overflow-y-auto'>
+      <DialogContent className='max-h-[90vh] max-w-4xl overflow-y-auto'>
         <DialogHeader>
           <DialogTitle>Edit Note</DialogTitle>
           <DialogDescription>
@@ -460,7 +486,7 @@ export function NotesEditDialog() {
                   <FormLabel>Content</FormLabel>
                   <FormControl>
                     <Editor
-                      className='border-border bg-background focus:ring-ring min-h-40 w-full border border-solid p-2 text-sm shadow-sm focus:ring-2 focus:ring-offset-2 focus:outline-none rounded-lg'
+                      className='border-border bg-background focus:ring-ring min-h-40 w-full rounded-lg border border-solid p-2 text-sm shadow-sm focus:ring-2 focus:ring-offset-2 focus:outline-none'
                       showLabelSelector
                       content={field.value}
                       onChange={field.onChange}
@@ -478,7 +504,7 @@ export function NotesEditDialog() {
             {watchedType === NoteType.IMAGE_TEXT && (
               <div className='space-y-4'>
                 <div>
-                  <label className='block text-sm font-medium mb-2'>
+                  <label className='mb-2 block text-sm font-medium'>
                     Images (Required - at least 1 image)
                   </label>
                   <Button
@@ -499,19 +525,16 @@ export function NotesEditDialog() {
                     onChange={handleImageSelect}
                   />
                 </div>
-                
+
                 {imageFiles.length > 0 && (
                   <div className='masonry-grid'>
                     {imageFiles.map((file, index) => (
-                      <div 
-                        key={index} 
-                        className='relative mb-3'
-                      >
-                        <div className='relative overflow-hidden rounded-lg bg-muted'>
+                      <div key={index} className='relative mb-3'>
+                        <div className='bg-muted relative overflow-hidden rounded-lg'>
                           <img
                             src={file.url}
                             alt={`Preview ${index + 1}`}
-                            className='w-full h-auto block'
+                            className='block h-auto w-full'
                             loading='lazy'
                           />
                           {/* Show image dimensions if available */}
@@ -525,7 +548,7 @@ export function NotesEditDialog() {
                           type='button'
                           variant='destructive'
                           size='icon'
-                          className='absolute -top-2 -right-2 h-6 w-6 z-10'
+                          className='absolute -top-2 -right-2 z-10 h-6 w-6'
                           onClick={() => removeImage(index)}
                         >
                           <X className='h-3 w-3' />
@@ -540,7 +563,7 @@ export function NotesEditDialog() {
             {watchedType === NoteType.VIDEO && (
               <div className='space-y-4'>
                 <div>
-                  <label className='block text-sm font-medium mb-2'>
+                  <label className='mb-2 block text-sm font-medium'>
                     Video (Required)
                   </label>
                   <Button
@@ -560,13 +583,13 @@ export function NotesEditDialog() {
                     onChange={handleVideoSelect}
                   />
                 </div>
-                
+
                 {videoFile && (
                   <div className='relative'>
                     <video
                       src={videoFile.url}
                       controls
-                      className='w-full max-h-48 rounded border'
+                      className='max-h-48 w-full rounded border'
                     />
                     <Button
                       type='button'

@@ -90,7 +90,7 @@
           "笔记管理接口"
         ],
         "summary": "创建笔记",
-        "description": "创建新的笔记",
+        "description": "创建新的笔记，可以同时关联标签",
         "operationId": "createNote",
         "requestBody": {
           "content": {
@@ -1633,6 +1633,29 @@
   },
   "components": {
     "schemas": {
+      "ImageInfo": {
+        "type": "object",
+        "description": "图片信息",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "图片URL",
+            "example": "https://example.com/image.jpg"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32",
+            "description": "图片宽度（像素）",
+            "example": 1920
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32",
+            "description": "图片高度（像素）",
+            "example": 1080
+          }
+        }
+      },
       "NoteCreateDTO": {
         "type": "object",
         "description": "笔记创建数据传输对象",
@@ -1652,11 +1675,11 @@
             "minLength": 0
           },
           "images": {
-            "type": "string",
-            "description": "图片，多个图片逗号分隔",
-            "example": "image1.jpg,image2.jpg",
-            "maxLength": 1000,
-            "minLength": 0
+            "type": "array",
+            "description": "图片信息列表，包含URL和尺寸",
+            "items": {
+              "$ref": "#/components/schemas/ImageInfo"
+            }
           },
           "video": {
             "type": "string",
@@ -1670,6 +1693,22 @@
             "description": "类型，1-图文，2-视频",
             "example": 1,
             "minLength": 1
+          },
+          "ipLocation": {
+            "type": "string",
+            "description": "IP归属地",
+            "example": "北京市",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "labelIds": {
+            "type": "array",
+            "description": "关联的标签ID列表",
+            "example": [1, 2, 3],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         },
         "required": [
@@ -1765,9 +1804,11 @@
             "example": "## Spring Boot 基础\n\n这是一篇关于Spring Boot的学习笔记..."
           },
           "images": {
-            "type": "string",
-            "description": "图片，多个图片逗号分隔",
-            "example": "image1.jpg,image2.jpg"
+            "type": "array",
+            "description": "图片信息列表，包含URL和尺寸",
+            "items": {
+              "$ref": "#/components/schemas/ImageInfo"
+            }
           },
           "video": {
             "type": "string",
@@ -1807,6 +1848,11 @@
             "type": "string",
             "description": "类型，1-图文，2-视频",
             "example": 1
+          },
+          "ipLocation": {
+            "type": "string",
+            "description": "IP归属地",
+            "example": "北京市"
           },
           "labels": {
             "type": "array",
@@ -2173,11 +2219,11 @@
             "minLength": 0
           },
           "images": {
-            "type": "string",
-            "description": "图片，多个图片逗号分隔",
-            "example": "image1.jpg,image2.jpg",
-            "maxLength": 1000,
-            "minLength": 0
+            "type": "array",
+            "description": "图片信息列表，包含URL和尺寸",
+            "items": {
+              "$ref": "#/components/schemas/ImageInfo"
+            }
           },
           "video": {
             "type": "string",
@@ -2190,6 +2236,13 @@
             "type": "string",
             "description": "类型，1-图文，2-视频",
             "example": 1
+          },
+          "ipLocation": {
+            "type": "string",
+            "description": "IP归属地",
+            "example": "北京市",
+            "maxLength": 100,
+            "minLength": 0
           }
         }
       },
